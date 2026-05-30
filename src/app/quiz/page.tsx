@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 // ── 人设定义 ──────────────────────────────────────
 type PersonaKey = "cold_humor" | "sincere_story" | "knowledge" | "empathy";
@@ -132,19 +133,41 @@ export default function QuizPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<PersonaKey[]>([]);
   const [result, setResult] = useState<PersonaKey | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   // 选择答案
   function handleSelect(persona: PersonaKey) {
     const next = [...answers, persona];
 
     if (next.length === QUESTIONS.length) {
-      // 答完全部题
       setAnswers(next);
-      setResult(calcResult(next));
+      const personaResult = calcResult(next);
+      setResult(personaResult);
+      // 自动保存到数据库
+      savePersona(personaResult);
     } else {
       setAnswers(next);
       setCurrentIndex(currentIndex + 1);
     }
+  }
+
+  // 保存人设到数据库
+  async function savePersona(persona: PersonaKey) {
+    setSaving(true);
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      await supabase.from("profiles").upsert({
+        id: user.id,
+        persona,
+      });
+      setSaved(true);
+    }
+    setSaving(false);
   }
 
   // 重新测试
@@ -152,6 +175,7 @@ export default function QuizPage() {
     setCurrentIndex(0);
     setAnswers([]);
     setResult(null);
+    setSaved(false);
   }
 
   // ── 结果页 ──
@@ -164,9 +188,15 @@ export default function QuizPage() {
         <h1 className="text-3xl font-bold tracking-tight mb-4">
           {persona.name}
         </h1>
-        <p className="text-base text-foreground/70 leading-relaxed mb-10">
+        <p className="text-base text-foreground/70 leading-relaxed mb-4">
           {persona.description}
         </p>
+        {saving && (
+          <p className="text-sm text-foreground/40 mb-6">正在保存…</p>
+        )}
+        {saved && (
+          <p className="text-sm text-foreground/40 mb-6">✓ 已保存到你的画像</p>
+        )}
         <button
           onClick={handleRetry}
           className="rounded-lg border border-foreground/15 px-6 py-2.5 text-sm font-medium transition hover:bg-foreground/[0.05]"

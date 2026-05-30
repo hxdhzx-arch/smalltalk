@@ -1,27 +1,55 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
-const MOCK_RESULT = `原始小事：今天在电梯里遇到一只柯基，它冲我摇了摇尾巴。
+const MOCK_SUGGESTION = `「你有没有遇到过那种，动物莫名其妙对你特别热情的时刻？今天有只柯基冲我狂摇尾巴，那一瞬间我觉得自己被选中了。说起来，你更喜欢猫还是狗？」`;
 
-可以这样聊：
-「你有没有遇到过那种，动物莫名其妙对你特别热情的时刻？今天有只柯基冲我狂摇尾巴，那一瞬间我觉得自己被选中了。说起来，你更喜欢猫还是狗？」
-
-适用场景：同事午餐、约会`;
+const MOCK_SCENE = "同事午餐";
 
 export default function RecordPage() {
   const [text, setText] = useState("");
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<{
+    suggestion: string;
+    scene: string;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
 
   function handleGenerate() {
     if (!text.trim()) return;
     setLoading(true);
+    setSaved(false);
     // 模拟 AI 生成延迟
     setTimeout(() => {
-      setResult(MOCK_RESULT);
+      setResult({ suggestion: MOCK_SUGGESTION, scene: MOCK_SCENE });
       setLoading(false);
     }, 800);
+  }
+
+  async function handleSave() {
+    if (!result) return;
+    setSaving(true);
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { error } = await supabase.from("talks").insert({
+        user_id: user.id,
+        original: text,
+        suggestion: result.suggestion,
+        scene: result.scene,
+      });
+
+      if (!error) {
+        setSaved(true);
+      }
+    }
+    setSaving(false);
   }
 
   return (
@@ -37,7 +65,7 @@ export default function RecordPage() {
         className="w-full resize-none rounded-lg border border-foreground/15 bg-transparent px-4 py-3 text-base placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-foreground/20 transition"
       />
 
-      {/* 按钮 */}
+      {/* 生成按钮 */}
       <button
         onClick={handleGenerate}
         disabled={loading || !text.trim()}
@@ -46,15 +74,38 @@ export default function RecordPage() {
         {loading ? "生成中…" : "生成谈资"}
       </button>
 
-      {/* 假结果 */}
+      {/* 结果 */}
       {result && (
         <div className="mt-8 rounded-lg border border-foreground/10 bg-foreground/[0.03] p-5">
           <h2 className="text-sm font-semibold text-foreground/60 mb-3">
             生成结果
           </h2>
-          <p className="whitespace-pre-line text-base leading-relaxed">
-            {result}
-          </p>
+
+          <p className="text-base font-medium mb-2">{text}</p>
+
+          <span className="inline-block rounded-full bg-foreground/[0.06] px-3 py-0.5 text-xs font-medium text-foreground/60 mb-3">
+            {result.scene}
+          </span>
+
+          <div className="text-sm text-foreground/60 leading-relaxed mb-4">
+            <span className="font-medium text-foreground/80">
+              可以这样聊：
+            </span>
+            {result.suggestion}
+          </div>
+
+          {/* 存入谈资银行按钮 */}
+          <button
+            onClick={handleSave}
+            disabled={saving || saved}
+            className={`w-full rounded-lg py-2.5 text-sm font-medium transition ${
+              saved
+                ? "bg-foreground/[0.06] text-foreground/50 cursor-default"
+                : "border border-foreground/15 hover:bg-foreground/[0.05]"
+            } disabled:cursor-not-allowed`}
+          >
+            {saving ? "保存中…" : saved ? "✓ 已存入谈资银行" : "存入谈资银行"}
+          </button>
         </div>
       )}
     </div>
