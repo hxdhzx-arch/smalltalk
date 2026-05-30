@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-// ── 人设定义 ──────────────────────────────────────
 type PersonaKey = "cold_humor" | "sincere_story" | "knowledge" | "empathy";
 
 const PERSONAS: Record<
@@ -36,7 +35,6 @@ const PERSONAS: Record<
   },
 };
 
-// ── 题目 ──────────────────────────────────────────
 interface Option {
   text: string;
   persona: PersonaKey;
@@ -61,15 +59,9 @@ const QUESTIONS: Question[] = [
     title: "朋友让你讲讲上周末发生的一件事，你会怎么讲？",
     options: [
       { text: "讲重点，最好带个出乎意料的反转", persona: "cold_humor" },
-      {
-        text: "从头到尾还原场景，让人有画面感",
-        persona: "sincere_story",
-      },
+      { text: "从头到尾还原场景，让人有画面感", persona: "sincere_story" },
       { text: "重点分析这件事背后有意思的原因", persona: "knowledge" },
-      {
-        text: "重点讲自己和别人当时的感受和反应",
-        persona: "empathy",
-      },
+      { text: "重点讲自己和别人当时的感受和反应", persona: "empathy" },
     ],
   },
   {
@@ -81,10 +73,7 @@ const QUESTIONS: Question[] = [
         text: "等对方先开口，但一聊到感兴趣的话题就停不下来",
         persona: "knowledge",
       },
-      {
-        text: "先观察对方状态，找到共鸣点再开口",
-        persona: "empathy",
-      },
+      { text: "先观察对方状态，找到共鸣点再开口", persona: "empathy" },
     ],
   },
   {
@@ -107,7 +96,6 @@ const QUESTIONS: Question[] = [
   },
 ];
 
-// ── 计算结果 ──────────────────────────────────────
 function calcResult(answers: PersonaKey[]): PersonaKey {
   const counts: Record<PersonaKey, number> = {
     cold_humor: 0,
@@ -128,7 +116,6 @@ function calcResult(answers: PersonaKey[]): PersonaKey {
   return best;
 }
 
-// ── 页面组件 ──────────────────────────────────────
 export default function QuizPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<PersonaKey[]>([]);
@@ -136,7 +123,6 @@ export default function QuizPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  // 选择答案
   function handleSelect(persona: PersonaKey) {
     const next = [...answers, persona];
 
@@ -144,7 +130,6 @@ export default function QuizPage() {
       setAnswers(next);
       const personaResult = calcResult(next);
       setResult(personaResult);
-      // 自动保存到数据库
       savePersona(personaResult);
     } else {
       setAnswers(next);
@@ -152,7 +137,6 @@ export default function QuizPage() {
     }
   }
 
-  // 保存人设到数据库
   async function savePersona(persona: PersonaKey) {
     setSaving(true);
     const supabase = createClient();
@@ -170,7 +154,6 @@ export default function QuizPage() {
     setSaving(false);
   }
 
-  // 重新测试
   function handleRetry() {
     setCurrentIndex(0);
     setAnswers([]);
@@ -178,28 +161,28 @@ export default function QuizPage() {
     setSaved(false);
   }
 
-  // ── 结果页 ──
+  // Result page
   if (result) {
     const persona = PERSONAS[result];
     return (
-      <div className="mx-auto max-w-lg px-4 py-16 text-center">
-        <p className="text-sm text-foreground/50 mb-2">你的表达人设是</p>
-        <p className="text-5xl mb-4">{persona.emoji}</p>
+      <div className="mx-auto max-w-lg px-5 py-20 text-center">
+        <p className="text-sm text-muted mb-3">你的表达人设是</p>
+        <p className="text-6xl mb-5">{persona.emoji}</p>
         <h1 className="text-3xl font-bold tracking-tight mb-4">
           {persona.name}
         </h1>
-        <p className="text-base text-foreground/70 leading-relaxed mb-4">
+        <p className="text-base text-muted leading-relaxed mb-6 max-w-sm mx-auto">
           {persona.description}
         </p>
         {saving && (
-          <p className="text-sm text-foreground/40 mb-6">正在保存…</p>
+          <p className="text-sm text-muted mb-6">正在保存...</p>
         )}
         {saved && (
-          <p className="text-sm text-foreground/40 mb-6">✓ 已保存到你的画像</p>
+          <p className="text-sm text-accent mb-6">已保存到你的画像</p>
         )}
         <button
           onClick={handleRetry}
-          className="rounded-lg border border-foreground/15 px-6 py-2.5 text-sm font-medium transition hover:bg-foreground/[0.05]"
+          className="rounded-xl border border-card-border px-6 py-2.5 text-sm font-medium hover:bg-subtle"
         >
           重新测试
         </button>
@@ -207,38 +190,37 @@ export default function QuizPage() {
     );
   }
 
-  // ── 答题页 ──
+  // Quiz page
   const question = QUESTIONS[currentIndex];
+  const progress = ((currentIndex + 1) / QUESTIONS.length) * 100;
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-10">
-      {/* 进度 */}
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm text-foreground/50">
+    <div className="mx-auto max-w-lg px-5 py-12">
+      {/* Progress */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-sm text-muted">
           {currentIndex + 1} / {QUESTIONS.length}
         </span>
       </div>
-      <div className="h-1 w-full rounded-full bg-foreground/[0.08] mb-8">
+      <div className="h-1 w-full rounded-full bg-subtle mb-10">
         <div
-          className="h-1 rounded-full bg-foreground/40 transition-all duration-300"
-          style={{
-            width: `${((currentIndex + 1) / QUESTIONS.length) * 100}%`,
-          }}
+          className="h-1 rounded-full bg-accent transition-all duration-300"
+          style={{ width: `${progress}%` }}
         />
       </div>
 
-      {/* 题目 */}
-      <h2 className="text-xl font-bold tracking-tight mb-6">
+      {/* Question */}
+      <h2 className="text-xl font-bold tracking-tight mb-8 leading-relaxed">
         {question.title}
       </h2>
 
-      {/* 选项 */}
+      {/* Options */}
       <div className="flex flex-col gap-3">
         {question.options.map((opt, i) => (
           <button
             key={i}
             onClick={() => handleSelect(opt.persona)}
-            className="w-full text-left rounded-lg border border-foreground/10 px-5 py-4 text-base transition hover:border-foreground/30 hover:bg-foreground/[0.03] active:scale-[0.99]"
+            className="w-full text-left rounded-xl border border-card-border bg-card px-5 py-4 text-base transition hover:border-accent/40 hover:bg-accent-light active:scale-[0.99]"
           >
             {opt.text}
           </button>

@@ -1,23 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 
+const NAV_ITEMS = [
+  { href: "/", label: "首页" },
+  { href: "/record", label: "记录" },
+  { href: "/bank", label: "谈资库" },
+  { href: "/quiz", label: "测试" },
+];
+
 export default function Navbar() {
   const [user, setUser] = useState<User | null>(null);
+  const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
 
   useEffect(() => {
-    // 获取当前用户
     supabase.auth.getUser().then(({ data: { user } }) => {
       setUser(user);
     });
 
-    // 监听登录/退出事件
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -34,51 +40,50 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/10 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          谈资银行
+    <nav className="sticky top-0 z-50 border-b border-card-border bg-background/80 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-3xl items-center px-5">
+        {/* Logo */}
+        <Link
+          href="/"
+          className="text-base font-semibold tracking-tight text-foreground mr-8"
+        >
+          SmallTALk
         </Link>
-        <div className="flex gap-4 text-sm">
-          <Link
-            href="/"
-            className="hover:text-foreground/70 transition-colors"
-          >
-            首页
-          </Link>
-          <Link
-            href="/record"
-            className="hover:text-foreground/70 transition-colors"
-          >
-            记录
-          </Link>
-          <Link
-            href="/bank"
-            className="hover:text-foreground/70 transition-colors"
-          >
-            谈资银行
-          </Link>
-          <Link
-            href="/quiz"
-            className="hover:text-foreground/70 transition-colors"
-          >
-            测试
-          </Link>
+
+        {/* Nav links */}
+        <div className="flex items-center gap-1">
+          {NAV_ITEMS.map(({ href, label }) => {
+            const isActive =
+              href === "/" ? pathname === "/" : pathname.startsWith(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                  isActive
+                    ? "bg-accent-light text-accent font-medium"
+                    : "text-muted hover:text-foreground hover:bg-subtle"
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
         </div>
 
-        {/* 右侧：登录状态 */}
+        {/* Auth */}
         <div className="ml-auto text-sm">
           {user ? (
             <button
               onClick={handleLogout}
-              className="hover:text-foreground/70 transition-colors"
+              className="rounded-lg px-3 py-1.5 text-muted hover:text-foreground hover:bg-subtle transition-colors"
             >
               退出
             </button>
           ) : (
             <Link
               href="/login"
-              className="hover:text-foreground/70 transition-colors"
+              className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors"
             >
               登录
             </Link>
