@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-3.5rem)] px-5">
+    <div className="flex flex-col items-center justify-center min-h-full py-12 px-5">
       {/* Hero */}
       <div className="max-w-lg text-center">
         <p className="text-sm font-medium text-accent mb-4 tracking-wide">
