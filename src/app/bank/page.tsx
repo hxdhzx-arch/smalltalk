@@ -69,9 +69,9 @@ export default function BankPage() {
         .select("*")
         .order("created_at", { ascending: false });
 
-      const finalData = data && data.length > 0 ? data : MOCK_CARDS;
+      const finalData: TalkCard[] = data && data.length > 0 ? data : MOCK_CARDS;
       setCards(finalData);
-      const uniqueScenes = Array.from(new Set(finalData.map((d) => d.scene)));
+      const uniqueScenes = Array.from(new Set(finalData.map((d: TalkCard) => d.scene)));
       setScenes(uniqueScenes);
       setLoading(false);
     }
