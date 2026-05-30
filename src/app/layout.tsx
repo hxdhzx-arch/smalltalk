@@ -35,6 +35,9 @@ export default function RootLayout({
               <Link href="/bank" className="hover:text-foreground/70 transition-colors">
                 谈资银行
               </Link>
+              <Link href="/quiz" className="hover:text-foreground/70 transition-colors">
+                测试
+              </Link>
             </div>
           </div>
         </nav>
